@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Journal des Voisins</title>
+<meta name="theme-color" content="#2F6B4F">
+<style>
+:root{--cream:#FBF6EE;--ink:#26302B;--green:#2F6B4F;--green-d:#24513D;--terra:#C8613B;--line:#E6DCCB;--card:#FFFDF8;--muted:#6B7A72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%}
+header{padding:24px 18px 16px;background:linear-gradient(160deg,#2F6B4F,#3B7A5B 60%,#46886A);color:#fff}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.82;font-weight:700}
+h1{margin:7px 0 6px;font-size:27px;letter-spacing:-.02em}
+header p{margin:0;font-size:15px;opacity:.93}
+main{padding:14px 14px 40px;max-width:560px;margin:0 auto}
+.datebar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.datebar button{width:44px;height:44px;flex:0 0 auto;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--green);font-size:20px;font-weight:700;cursor:pointer;font-family:inherit}
+.datebar .d{flex:1;text-align:center;font-weight:800;font-size:17px}
+.preview{background:#fff;border:1px solid var(--line);border-left:4px solid var(--terra);border-radius:12px;padding:16px;font-size:16px;white-space:pre-wrap;margin:10px 0 14px}
+.btn{display:block;width:100%;border:0;border-radius:13px;padding:15px 18px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;background:var(--green);color:#fff;margin-bottom:10px}
+.btn:active{background:var(--green-d)}
+.btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.blocks button{font-size:14.5px;padding:11px 8px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;font-weight:600}
+.blocks button.full{grid-column:1/-1}
+.hint{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:15px;color:var(--muted);margin:16px 0}
+.hint b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#26302B;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{padding:0 18px 34px;color:var(--muted);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="kick">Groupe WhatsApp · Les Voisins</div>
+  <h1>Le Journal des Voisins</h1>
+  <p>Cinq rubriques courtes par jour. On copie, on colle, et le groupe s'anime.</p>
+</header>
+<main>
+  <div class="datebar">
+    <button id="prev">‹</button>
+    <div class="d" id="date">—</div>
+    <button id="next">›</button>
+  </div>
+  <div class="preview" id="preview">—</div>
+  <button class="btn" id="copyAll">Copier le journal du jour</button>
+  <div class="blocks">
+    <button id="c-geste">Copier le geste</button>
+    <button id="c-recette">Copier la recette</button>
+    <button id="c-eph">Copier l'éphéméride</button>
+    <button id="c-blague">Copier la blague</button>
+    <button class="full" id="c-info">Copier l'info utile</button>
+  </div>
+  <div class="hint"><b>Le bon rythme :</b> un seul envoi par jour, le matin. Cinq lignes suffisent ; si le groupe est calme, gardez seulement le geste, la blague et l'éphéméride.</div>
+  <div class="hint"><b>Le petit plus qui fait vivre le groupe :</b> terminez le geste par « Qui l'a fait ? Un ✅ suffit ». Chacun voit les autres et se sent accompagné, sans avoir à écrire.</div>
+</main>
+<footer>Le Journal des Voisins · décembre 2026</footer>
+<div class="toast" id="toast"></div>
+<script>
+var START = new Date(2026, 11, 8);
+var DAYS = 24;
+
+var GESTES = [
+"Levez les bras au-dessus de la tête dix fois, en inspirant à la montée.",
+"Roulez doucement les épaules dix fois vers l'arrière, puis dix fois vers l'avant.",
+"Assis, tournez la tête lentement à droite puis à gauche, cinq fois de chaque côté.",
+"Debout, montez sur la pointe des pieds dix fois, en vous tenant à un dossier si besoin.",
+"Marchez sur place deux minutes, en balançant les bras.",
+"Assis, tendez une jambe, pointez le pied, ramenez-le : dix fois par jambe.",
+"Ouvrez et fermez les mains dix fois, puis secouez-les doucement.",
+"Debout, penchez-vous doucement vers l'avant et laissez pendre les bras trente secondes.",
+"Assis, posez les mains sur les cuisses et poussez doucement pour redresser le dos, cinq fois.",
+"Faites dix flexions lentes des genoux, en gardant le dos droit.",
+"Inspirez par le nez en comptant jusqu'à quatre, expirez par la bouche en comptant jusqu'à six. Cinq fois.",
+"Levez un genou puis l'autre, dix fois, comme une marche lente.",
+"Étirez les bras devant vous, doigts croisés, paumes vers l'extérieur, vingt secondes.",
+"Assis, faites rouler doucement les chevilles dans un sens puis dans l'autre, dix fois.",
+"Debout, mains sur les hanches, faites cinq petits cercles du bassin dans chaque sens.",
+"Contractez les abdos cinq secondes, relâchez : dix fois.",
+"Montez et descendez les épaules dix fois, lentement.",
+"Marchez jusqu'à la porte et revenez, trois fois, d'un pas tranquille.",
+"Assis, croisez les bras et tournez le buste doucement à droite puis à gauche, cinq fois.",
+"Ouvrez grand les bras en inspirant, refermez en expirant. Dix fois.",
+"Tenez debout sur une jambe dix secondes, puis l'autre, près d'un mur.",
+"Montez dix fois sur la pointe des pieds, puis dix fois sur les talons.",
+"Étirez l'arrière des cuisses : un talon au sol, penchez-vous doucement, vingt secondes par jambe.",
+"Terminez par trois grandes respirations, les yeux fermés."
+];
+
+var RECETTES = [
+"Harira express — lentilles, pois chiches, tomates, oignon, coriandre. Vingt-cinq minutes.",
+"Soupe de courge — courge, oignon, un peu de crème, sel, poivre. On mixe.",
+"Chorba frik — agneau, tomates, coriandre, frik. Le plat qui réchauffe.",
+"Tajine poulet-citron — poulet, oignons, citron confit, olives, safran.",
+"Gratin de pommes de terre — pommes de terre, lait, muscade, fromage.",
+"Soupe de lentilles corail — lentilles, carotte, oignon, cumin, un trait de citron.",
+"Poulet rôti aux épices — paprika, cumin, ail, huile d'olive, une heure au four.",
+"Riz aux légumes — riz, carottes, petits pois, poivron, un bouillon.",
+"Omelette aux herbes — œufs, persil, ciboule, une poêle bien chaude.",
+"Poisson au four — poisson, tomates, citron, ail, huile d'olive.",
+"Couscous du vendredi — semoule, légumes, pois chiches, bouillon parfumé.",
+"Purée maison — pommes de terre, lait chaud, beurre, une pincée de muscade.",
+"Salade de carottes râpées — carottes, citron, huile d'olive, cumin.",
+"Chakchouka — tomates, poivrons, œufs, cumin.",
+"Soupe à l'oignon gratinée — oignons, bouillon, pain, fromage.",
+"Pâtes à la tomate maison — tomates, ail, basilic, huile d'olive.",
+"Galettes de pommes de terre — pommes de terre râpées, œuf, farine.",
+"Poulet aux olives — poulet, olives, citron, oignon, thym.",
+"Riz au lait — riz, lait, sucre, cannelle.",
+"Crêpes du dimanche — farine, œufs, lait, une pincée de sel.",
+"Salade de lentilles — lentilles, oignon rouge, persil, vinaigrette.",
+"Velouté de potiron — potiron, carottes, oignon, un peu de crème.",
+"Brochettes de poulet mariné — yaourt, citron, paprika, ail, une nuit au frais.",
+"Compote de pommes — pommes, un peu d'eau, cannelle, sans sucre ajouté."
+];
+
+var EPHEM = [
+"8 décembre 1980 : John Lennon est assassiné à New York.",
+"9 décembre 1968 : première démonstration publique de la souris d'ordinateur, à San Francisco.",
+"10 décembre 1948 : l'ONU adopte la Déclaration universelle des droits de l'homme.",
+"11 décembre 1946 : création de l'UNICEF.",
+"12 décembre 1915 : naissance de Frank Sinatra.",
+"13 décembre 1642 : Abel Tasman aperçoit les côtes de la Nouvelle-Zélande.",
+"14 décembre 1911 : Roald Amundsen atteint le pôle Sud.",
+"15 décembre 1791 : la Déclaration des droits entre en vigueur aux États-Unis.",
+"16 décembre 1773 : la Boston Tea Party, à Boston.",
+"17 décembre 1903 : premier vol des frères Wright, en Caroline du Nord.",
+"18 décembre 1892 : première de Casse-Noisette, à Saint-Pétersbourg.",
+"19 décembre 1972 : Apollo 17 amerrit ; c'est la fin du programme Apollo.",
+"20 décembre 1951 : l'EBR-1 produit la première électricité d'origine nucléaire.",
+"21 décembre : solstice d'hiver dans l'hémisphère nord, la nuit la plus longue de l'année.",
+"22 décembre 1894 : le capitaine Alfred Dreyfus est condamné au bagne.",
+"23 décembre 1947 : invention du transistor, aux laboratoires Bell.",
+"24 décembre 1968 : la photo « Earthrise » est prise par l'équipage d'Apollo 8.",
+"25 décembre : Noël, fête de la Nativité.",
+"26 décembre 1898 : Pierre et Marie Curie annoncent la découverte du radium.",
+"27 décembre 1822 : naissance de Louis Pasteur, à Dole.",
+"28 décembre 1895 : première projection publique des frères Lumière, à Paris.",
+"29 décembre 1845 : le Texas devient le 28e État des États-Unis.",
+"30 décembre 1865 : naissance de Rudyard Kipling, à Bombay.",
+"31 décembre : la Saint-Sylvestre, dernier jour de l'année."
+];
+
+var BLAGUES = [
+"Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau.",
+"Qu'est-ce qu'un crocodile qui surveille une plage ? Un garde-côte.",
+"Que dit une imprimante tombée dans l'eau ? J'ai tout imprimé.",
+"Pourquoi le livre de maths est-il triste ? Parce qu'il a trop de problèmes.",
+"Comment appelle-t-on un boomerang qui ne revient pas ? Un bout de bois.",
+"Que fait une fraise sur un cheval ? Tagada, tagada.",
+"Qu'est-ce qui est jaune et qui attend ? Jonathan.",
+"Que dit un mur à un autre mur ? Rendez-vous au coin.",
+"Quel est le comble pour un électricien ? Ne pas être au courant.",
+"Pourquoi les poissons n'aiment-ils pas les ordinateurs ? Ils ont peur du filet.",
+"Pourquoi l'épouvantail a-t-il reçu un prix ? Il était exceptionnel dans son domaine.",
+"Quelle est la différence entre un pigeon et une horloge ? Aucune, les deux font coucou.",
+"Pourquoi les vaches ont-elles une cloche ? Parce que leurs cornes ne sonnent pas.",
+"Que dit un zéro à un huit ? Jolie ceinture.",
+"Pourquoi les flamants roses lèvent-ils une patte ? Parce que s'ils levaient les deux, ils tomberaient.",
+"Pourquoi les bananes ne se baignent-elles jamais seules ? Elles ont peur de se faire peler.",
+"Que dit un œuf à un autre œuf ? On se casse.",
+"Que fait une vache quand elle ferme les yeux ? Du lait concentré.",
+"Que dit un escargot à un autre escargot ? Rien, ils se sont déjà croisés.",
+"Pourquoi les girafes ont-elles un long cou ? Pour ne pas sentir leurs pieds.",
+"Monsieur et Madame Éponge ont un fils. Comment s'appelle-t-il ? Bob.",
+"Monsieur et Madame Térieur ont deux fils. Comment s'appellent-ils ? Alain et Alex.",
+"Qu'est-ce qui a un chapeau et pas de tête ? Un champignon.",
+"Pourquoi les ours polaires nagent-ils si vite ? Pour ne pas se faire prendre en glace."
+];
+
+var INFOS = [
+"Aérez chaque pièce dix minutes par jour, même en hiver : l'air intérieur est souvent plus chargé que l'air extérieur.",
+"Testez le détecteur de fumée une fois par mois : un appui sur le bouton suffit.",
+"Ne laissez jamais une bougie ou un radiateur d'appoint sans surveillance.",
+"À 19 °C on vit très bien en pull, et chaque degré de plus alourdit la facture.",
+"Sortez les poubelles avant 20 h : le camion passe tôt et les sacs attirent les chats.",
+"Éteignez la box et la télé la nuit : c'est silencieux et ça se voit sur la facture.",
+"Une marche de dix minutes après le repas aide à digérer et à mieux dormir.",
+"Buvez régulièrement, même sans soif : en hiver on boit moins et on se déshydrate quand même.",
+"Une fois par an, triez l'armoire à pharmacie et rapportez les médicaments périmés en pharmacie.",
+"Un tapis devant la porte retient une bonne part de la poussière qui entrerait chez vous.",
+"Nettoyez le filtre du sèche-linge après chaque usage : c'est l'une des premières causes d'incendie domestique.",
+"En cas de verglas, marchez à petits pas et gardez les mains libres.",
+"Le sel de déneigement abîme les chaussures : rincez-les à l'eau claire en rentrant.",
+"Fermez les volets le soir : la chaleur reste et le courant d'air s'arrête.",
+"Gardez une lampe de poche près de la porte : les coupures arrivent sans prévenir.",
+"Le 112 fonctionne partout en Europe, même sans crédit sur le téléphone.",
+"Ne jetez jamais de graisse dans l'évier : elle fige et bouche les canalisations.",
+"Rangez les papiers importants dans une seule pochette, toujours au même endroit.",
+"Ne donnez jamais un code reçu par SMS, même à quelqu'un qui se présente comme votre banque.",
+"Pensez à purger les radiateurs : s'il chauffe en haut et pas en bas, il y a de l'air.",
+"Rangez les produits ménagers en hauteur et fermés, hors de portée des enfants.",
+"En hiver, gardez une couverture et un peu d'eau dans la voiture.",
+"Vérifiez les piles de la télécommande et de la balance avant les fêtes, pas pendant.",
+"Un couvercle sur une casserole qui bout, c'est un tiers d'énergie en moins."
+];
+
+var idx = 0;
+
+function dayDate(i){ var d = new Date(2026, 11, 8 + i); return d; }
+function label(i){
+  var s = dayDate(i).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function bloque(i){
+  return "🌤️ LE JOURNAL DES VOISINS\n" + label(i) + "\n\n" +
+    "🤸 LE GESTE DU JOUR\n" + GESTES[i] + "\nQui l'a fait ? Un simple ✅ suffit.\n\n" +
+    "🍲 LA RECETTE DU JOUR\n" + RECETTES[i] + "\n\n" +
+    "📅 LE JOUR COMME AUJOURD'HUI\n" + EPHEM[i] + "\n\n" +
+    "😄 LA BLAGUE DU JOUR\n" + BLAGUES[i] + "\n\n" +
+    "💡 L'INFO UTILE\n" + INFOS[i];
+}
+function render(){
+  document.getElementById("date").textContent = label(idx);
+  document.getElementById("preview").textContent = bloque(idx);
+  document.getElementById("prev").disabled = idx === 0;
+  document.getElementById("next").disabled = idx === DAYS - 1;
+  document.getElementById("prev").style.opacity = idx === 0 ? .35 : 1;
+  document.getElementById("next").style.opacity = idx === DAYS - 1 ? .35 : 1;
+}
+function toast(m){ var t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(window._t); window._t = setTimeout(function(){ t.classList.remove("on"); }, 2200); }
+function copy(txt){
+  var ok = function(){ toast("Copié — collez-le dans le groupe"); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, function(){ fb(txt, ok); });
+  else fb(txt, ok);
+}
+function fb(txt, ok){
+  var ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.top = "-1000px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); ok(); } catch(e){ toast("Sélectionnez le texte et copiez à la main"); }
+  document.body.removeChild(ta);
+}
+document.getElementById("copyAll").onclick = function(){ copy(bloque(idx)); };
+document.getElementById("c-geste").onclick = function(){ copy("🤸 LE GESTE DU JOUR\n" + GESTES[idx] + "\nQui l'a fait ? Un simple ✅ suffit."); };
+document.getElementById("c-recette").onclick = function(){ copy("🍲 LA RECETTE DU JOUR\n" + RECETTES[idx]); };
+document.getElementById("c-eph").onclick = function(){ copy("📅 LE JOUR COMME AUJOURD'HUI\n" + EPHEM[idx]); };
+document.getElementById("c-blague").onclick = function(){ copy("😄 LA BLAGUE DU JOUR\n" + BLAGUES[idx]); };
+document.getElementById("c-info").onclick = function(){ copy("💡 L'INFO UTILE\n" + INFOS[idx]); };
+document.getElementById("prev").onclick = function(){ if (idx > 0) { idx--; render(); } };
+document.getElementById("next").onclick = function(){ if (idx < DAYS - 1) { idx++; render(); } };
+render();
+</script>
+</body>
+</html>
