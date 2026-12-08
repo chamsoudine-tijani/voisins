@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Boîte à jeux — Les Voisins</title>
+<meta name="theme-color" content="#2F6B4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--cream:#FBF6EE;--ink:#26302B;--green:#2F6B4F;--green-d:#24513D;--terra:#C8613B;--line:#E6DCCB;--card:#FFFDF8;--muted:#6B7A72}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:1.52}
+header{padding:28px 20px 20px;background:linear-gradient(160deg,#2F6B4F 0%,#3B7A5B 60%,#46886A 100%);color:#fff}
+.kick{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;font-weight:600}
+h1{margin:8px 0 10px;font-size:32px;line-height:1.1;letter-spacing:-.02em}
+header p{margin:0;font-size:16px;opacity:.93;max-width:34em}
+nav{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:rgba(251,246,238,.97);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-weight:600;padding:9px 15px;border-radius:999px;font-family:inherit;cursor:pointer}
+.chip.active{background:var(--green);border-color:var(--green);color:#fff}
+main{padding:6px 16px 60px;max-width:640px;margin:0 auto}
+.pane{display:none}
+.pane.active{display:block}
+h2{font-size:24px;margin:26px 0 6px;letter-spacing:-.01em}
+h2 .n{color:var(--terra);font-size:18px;font-weight:700;margin-right:8px}
+h3{font-size:19px;margin:26px 0 8px}
+p{margin:0 0 12px}
+.lead{color:var(--muted);font-size:16.5px;margin-bottom:16px}
+ul.clean{margin:0 0 14px;padding-left:20px}
+ul.clean li{margin-bottom:7px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;margin:14px 0;box-shadow:0 1px 3px rgba(38,48,43,.05)}
+.card .label{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);font-weight:700;margin-bottom:8px}
+.card .main{font-size:20px;line-height:1.35;font-weight:600}
+.card .sub{font-size:16.5px;color:var(--muted);margin-top:8px}
+.preview{background:#fff;border:1px solid var(--line);border-left:4px solid var(--terra);border-radius:12px;padding:15px;font-size:16.5px;white-space:pre-wrap;margin:12px 0 14px}
+.btn{display:block;width:100%;border:0;border-radius:13px;padding:15px 18px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;background:var(--green);color:#fff;margin-bottom:10px}
+.btn:active{background:var(--green-d)}
+.btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.row{display:flex;gap:10px}
+.row .btn{margin-bottom:10px}
+.meta{font-size:14px;color:var(--muted);text-align:center;margin:2px 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lotonum{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:15px;display:flex;gap:9px;align-items:flex-start}
+.lotonum b{color:var(--terra);font-size:13px;min-width:16px;padding-top:3px}
+.rules{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:12px 0}
+.rules ol{margin:0;padding-left:20px}
+.rules li{margin-bottom:9px}
+.time{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.time:last-child{border-bottom:0}
+.time .d{font-weight:800;color:var(--green);min-width:98px;font-size:15.5px}
+.time .t{font-size:16px}
+table.scores{width:100%;border-collapse:collapse;margin:8px 0 14px}
+table.scores td{padding:10px 4px;border-bottom:1px solid var(--line);font-size:16.5px}
+table.scores td.pts{text-align:right;font-weight:800;color:var(--green);width:52px}
+table.scores td.act{width:130px;text-align:right}
+.mini{border:1px solid var(--line);background:#fff;border-radius:9px;width:34px;height:34px;font-size:15px;font-weight:700;color:var(--green);cursor:pointer;font-family:inherit}
+.mini.del{color:#B0453A}
+input[type=text]{width:100%;padding:13px 14px;font-size:17px;font-family:inherit;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#26302B;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none}
+footer{padding:0 20px 40px;color:var(--muted);font-size:13.5px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="kick">Groupe WhatsApp · Les Voisins</div>
+  <h1>La Boîte à jeux</h1>
+  <p>Quatre rendez-vous par semaine pour remplacer le « bonjour » du matin par un vrai moment ensemble. Un bouton, un copier-coller, et le groupe s'anime.</p>
+</header>
+<nav id="chips">
+  <button class="chip active" data-t="lancement">Lancer</button>
+  <button class="chip" data-t="rituel">Le rituel</button>
+  <button class="chip" data-t="tribunal">Tribunal</button>
+  <button class="chip" data-t="chiffre">Chiffre</button>
+  <button class="chip" data-t="photo">Photo</button>
+  <button class="chip" data-t="madeleine">Madeleine</button>
+  <button class="chip" data-t="loto">Loto</button>
+  <button class="chip" data-t="scores">Tableau</button>
+</nav>
+<main>
+
+<section class="pane active" id="s-lancement">
+  <h2><span class="n">01</span>Le message de lancement</h2>
+  <p class="lead">À envoyer un lundi, vers midi — l'heure où le groupe est le plus actif. Un seul message, et le jeu est lancé.</p>
+  <div class="preview" id="prev-lancement"></div>
+  <button class="btn" onclick="copier('prev-lancement',this)">Copier le message de lancement</button>
+  <h3>Les cinq règles d'or</h3>
+  <div class="rules">
+    <ol>
+      <li><b>On vote pour le jeu, jamais contre une personne.</b> Aucun nom, aucune moquerie.</li>
+      <li><b>Une ligne suffit.</b> Personne n'est obligé d'écrire un roman.</li>
+      <li><b>Ni politique, ni religion, ni argent.</b> Le terrain reste léger.</li>
+      <li><b>On annonce le résultat, même avec trois votes.</b> C'est ce qui donne envie de revenir.</li>
+      <li><b>On relance gentiment.</b> Un « il manque votre voix ! » vaut mieux qu'un silence.</li>
+    </ol>
+  </div>
+  <h3>Pourquoi ça va marcher</h3>
+  <p>Le groupe a une moyenne d'âge de 47 ans, avec plus de retraités que d'actifs. Le jeu est construit sur trois conséquences :</p>
+  <ul class="clean">
+    <li><b>Répondre doit coûter moins d'effort que lire.</b> D'où le vote 1 ou 2, sans application ni lien à ouvrir.</li>
+    <li><b>Les retraités sont là le matin, les actifs le soir.</b> On poste à midi et on laisse la journée entière.</li>
+    <li><b>La nostalgie fait parler tout le monde.</b> À 47 ans de moyenne, les années 80-90 sont un terrain commun.</li>
+  </ul>
+</section>
+
+<section class="pane" id="s-rituel">
+  <h2><span class="n">02</span>Le rituel de la semaine</h2>
+  <p class="lead">Trois rendez-vous fixes, un mensuel, un par saison. Pas plus : c'est la régularité qui crée l'habitude, pas la quantité.</p>
+  <div class="card" style="padding:6px 18px">
+    <div class="time"><div class="d">Lundi · midi</div><div class="t"><b>Le Tribunal des Voisins.</b> Une affaire, deux verdicts possibles, on répond 1 ou 2.</div></div>
+    <div class="time"><div class="d">Mercredi · 18h</div><div class="t"><b>Le Chiffre mystère.</b> Une question, trois réponses possibles. Les actifs sont rentrés.</div></div>
+    <div class="time"><div class="d">Vendredi · 18h</div><div class="t"><b>La Madeleine.</b> Une question de souvenir. C'est celle qui fait le plus écrire.</div></div>
+    <div class="time"><div class="d">Dimanche · 11h</div><div class="t"><b>Le verdict.</b> Résultat du Tribunal, réponse du Chiffre, et le tableau d'honneur.</div></div>
+    <div class="time"><div class="d">Une fois par mois</div><div class="t"><b>Le Défi photo.</b> Un détail du quartier à localiser.</div></div>
+    <div class="time"><div class="d">Chaque saison</div><div class="t"><b>Le Loto des Voisins.</b> Une grille de 25 petites choses à faire ou à voir dans la semaine.</div></div>
+  </div>
+  <h3>Le message du dimanche</h3>
+  <p class="lead">Le même chaque semaine, avec les noms et les chiffres du moment. C'est lui qui referme la boucle.</p>
+  <div class="preview" id="prev-verdict"></div>
+  <button class="btn ghost" onclick="copier('prev-verdict',this)">Copier le message du dimanche</button>
+  <h3>Trois conseils d'animation</h3>
+  <ul class="clean">
+    <li><b>Nommez les gens.</b> « Il manque la voix de Fatima et de Monsieur Blanc » fait plus répondre qu'un message général.</li>
+    <li><b>Ne corrigez jamais quelqu'un en public.</b> S'il se trompe, répondez en privé. Le groupe doit rester un endroit sans risque.</li>
+    <li><b>Un mois sans réponse n'est pas un échec.</b> Changez d'horaire et reproposez. Un groupe vit par vagues.</li>
+  </ul>
+</section>
+
+<section class="pane" id="s-tribunal">
+  <h2><span class="n">03</span>Le Tribunal des Voisins</h2>
+  <p class="lead">Le jeu principal. On juge les petits crimes du quotidien, sans jamais viser quelqu'un du groupe. C'est drôle, ça fédère, et chacun a un avis.</p>
+  <ul class="clean">
+    <li>Chaque lundi, une nouvelle affaire.</li>
+    <li>Deux réponses possibles seulement : 1 ou 2.</li>
+    <li>Le dimanche, on annonce le verdict et on cite les meilleures explications.</li>
+  </ul>
+  <div class="card">
+    <div class="label" id="trib-num">Affaire n°1</div>
+    <div class="main" id="trib-accuse">—</div>
+    <div class="sub" id="trib-chef">—</div>
+  </div>
+  <div class="preview" id="prev-tribunal"></div>
+  <button class="btn" onclick="copier('prev-tribunal',this)">Copier le message du lundi</button>
+  <div class="row">
+    <button class="btn ghost" onclick="suivant('tribunal',this)">Autre affaire</button>
+    <button class="btn ghost" onclick="montrerCopier('prev-trib-verdict',this)">Le verdict</button>
+  </div>
+  <div class="meta" id="trib-meta"></div>
+  <div class="preview hidden" id="prev-trib-verdict"></div>
+</section>
+
+<section class="pane" id="s-chiffre">
+  <h2><span class="n">04</span>Le Chiffre mystère</h2>
+  <p class="lead">Une question, trois réponses, une seule juste. Le format le plus rapide à jouer : on répond « 2 » et c'est fini. Le mercredi à 18h.</p>
+  <div class="card">
+    <div class="label" id="ch-label">Chiffre de la semaine</div>
+    <div class="main" id="ch-question">—</div>
+    <div class="sub" id="ch-options">—</div>
+  </div>
+  <div class="preview" id="prev-chiffre"></div>
+  <button class="btn" onclick="copier('prev-chiffre',this)">Copier la question</button>
+  <div class="row">
+    <button class="btn ghost" onclick="suivant('chiffre',this)">Autre chiffre</button>
+    <button class="btn ghost" onclick="revelerChiffre()">Voir la réponse</button>
+  </div>
+  <div class="preview hidden" id="prev-chiffre-rep"></div>
+  <button class="btn ghost hidden" id="btn-rep" onclick="copier('prev-chiffre-rep',this)">Copier la réponse</button>
+  <div class="meta" id="ch-meta"></div>
+</section>
+
+<section class="pane" id="s-photo">
+  <h2><span class="n">05</span>Le Défi photo</h2>
+  <p class="lead">Vous photographiez un détail à moins de 300 mètres, vous l'envoyez sans légende, le groupe doit trouver où. Une fois par mois suffit — c'est le jeu qui fait le plus discuter après.</p>
+  <div class="card">
+    <div class="label">À photographier</div>
+    <div class="main" id="ph-idee">—</div>
+    <div class="sub" id="ph-indice">—</div>
+  </div>
+  <div class="preview" id="prev-photo"></div>
+  <button class="btn" onclick="copier('prev-photo',this)">Copier le message</button>
+  <div class="row">
+    <button class="btn ghost" onclick="suivant('photo',this)">Autre idée</button>
+    <button class="btn ghost" onclick="montrerCopier('prev-photo-rep',this)">La réponse</button>
+  </div>
+  <div class="preview hidden" id="prev-photo-rep"></div>
+</section>
+
+<section class="pane" id="s-madeleine">
+  <h2><span class="n">06</span>La Madeleine</h2>
+  <p class="lead">Le vendredi, une question de souvenir. C'est le jeu qui obtient le plus de réponses longues, et celui qui fait le mieux connaissance entre voisins.</p>
+  <div class="card">
+    <div class="label">Question du vendredi</div>
+    <div class="main" id="md-question">—</div>
+  </div>
+  <div class="preview" id="prev-madeleine"></div>
+  <button class="btn" onclick="copier('prev-madeleine',this)">Copier la question</button>
+  <button class="btn ghost" onclick="suivant('madeleine',this)">Autre question</button>
+  <div class="meta" id="md-meta"></div>
+</section>
+
+<section class="pane" id="s-loto">
+  <h2><span class="n">07</span>Le Loto des Voisins</h2>
+  <p class="lead">Une grille de 25 petites choses à faire ou à voir dans la semaine. Le premier à cinq d'affilée écrit « QUINE ! » dans le groupe. Idéal pour ceux qui marchent chaque jour.</p>
+  <div class="card">
+    <div class="label">Grille de la saison</div>
+    <div class="main" style="font-size:17px">Cochez, souriez, recommencez.</div>
+    <div class="sub">Ligne, colonne ou diagonale : cinq cases et vous gagnez.</div>
+  </div>
+  <div class="grid" id="loto-grid"></div>
+  <div style="height:12px"></div>
+  <div class="preview" id="prev-loto"></div>
+  <button class="btn" onclick="copier('prev-loto',this)">Copier la grille dans le groupe</button>
+  <button class="btn ghost" onclick="suivant('loto',this)">Mélanger la grille</button>
+</section>
+
+<section class="pane" id="s-scores">
+  <h2><span class="n">08</span>Le tableau d'honneur</h2>
+  <p class="lead">Un point par bonne réponse, deux points pour une explication qui fait rire le groupe. Le tableau se garde tout seul dans ce téléphone.</p>
+  <table class="scores" id="score-table"></table>
+  <input type="text" id="new-name" placeholder="Prénom du voisin" autocomplete="off">
+  <div style="height:10px"></div>
+  <button class="btn ghost" onclick="ajouterNom()">Ajouter au tableau</button>
+  <button class="btn ghost" onclick="razScores()">Remettre à zéro</button>
+  <p class="meta">Les points restent enregistrés sur cet appareil.</p>
+</section>
+
+</main>
+<footer>La Boîte à jeux · faite pour le groupe « Les Voisins »</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+var TRIBUNAL = [
+["Le voisin qui tond sa pelouse à 8h le dimanche matin","Trouble à la paix dominicale"],
+["Celui qui réserve sa place de parking avec une chaise en plastique","Appropriation illégale du domaine public"],
+["La voisine qui occupe la machine à laver commune de 9h à 21h","Monopole abusif d'un équipement partagé"],
+["Le voisin qui sonne à 22h pour emprunter du sucre","Razzia nocturne préméditée"],
+["Celui qui laisse ses poubelles devant la porte du voisin « pour deux minutes »","Transfert de propriété non consenti"],
+["La voisine qui parle très fort au téléphone dans le hall","Diffusion non autorisée de sa vie privée"],
+["Le voisin qui klaxonne à 23h pour annoncer son retour","Annonce sonore intempestive"],
+["Celui qui étend son linge au-dessus du balcon du dessous","Invasion de ciel privé"],
+["La voisine qui fait griller des sardines sur son balcon à 20h","Attaque olfactive caractérisée"],
+["Le voisin qui regarde le match à fond, fenêtres ouvertes","Partage forcé du commentaire sportif"],
+["Celui qui prend le courrier du voisin absent et l'ouvre « pour vérifier »","Curiosité aggravée"],
+["La voisine qui donne un prénom à chaque pigeon du square","Attachement excessif à la faune urbaine"],
+["Le voisin qui se gare en double file « juste deux minutes » pendant quarante minutes","Deux minutes élastiques"],
+["Celui qui prête son échelle et la réclame le lendemain à 7h du matin","Restitution à l'aube"],
+["La voisine qui arrose les plantes du voisin absent jusqu'à la noyade","Excès de zèle horticole"],
+["Le voisin qui offre un gâteau raté pour s'excuser du bruit","Réparation par le sucre"],
+["Celui qui chante à tue-tête dans la salle de bain à 6h30","Concert non annoncé"],
+["La voisine qui raconte sa journée pendant quarante-cinq minutes à la sortie de l'immeuble","Retenue illégale de voisin pressé"],
+["Le voisin qui affiche un mot dans l'ascenseur pour dire « merci de ne pas fumer »","Communication passive-agressive"],
+["Celui qui nourrit tous les chats du quartier, y compris ceux qui ont déjà une maison","Guerre de territoires félins"],
+["La voisine qui passe l'aspirateur à 7h le samedi, contre le mur mitoyen","Réveil acoustique non sollicité"],
+["Le voisin qui cuisine la même friture tous les jours à 19h précises","Menu unique imposé au palier"],
+["Celui qui se gare sur la place réservée « cinq minutes, je reviens »","Stationnement de mauvaise foi"],
+["La voisine qui rend visite sans prévenir, un dimanche à 14h","Invasion de sieste"],
+["Le voisin qui envoie douze messages vocaux de trois minutes dans le groupe","Saturation de la boîte vocale collective"],
+["Celui qui perce le mur à 20h un jour férié","Travaux publics non déclarés"],
+["La voisine qui met de la musique dans le couloir « pour l'ambiance »","Ambiance imposée"],
+["Le voisin qui laisse la porte de l'immeuble ouverte « pour faire passer l'air »","Sécurité en courant d'air"],
+["Celui qui prend le soleil torse nu sur le palier dès le mois de mai","Exhibition estivale"],
+["La voisine qui commente chaque passage de la femme de ménage","Contrôle qualité non mandaté"]
+];
+
+var CHIFFRES = [
+["En 1985, combien de chaînes de télévision recevait-on en France ?",["3","5","7"],0,"TF1, Antenne 2, FR3. Et il fallait se lever pour changer de chaîne."],
+["En quelle année le premier iPhone est-il sorti ?",["2004","2007","2010"],1,"Janvier 2007. Personne n'imaginait qu'on lirait le journal dessus."],
+["En quelle année le Minitel s'est-il définitivement éteint en France ?",["2002","2012","2018"],1,"Juin 2012. Trente ans de service, quand même."],
+["En quelle année le premier hypermarché Carrefour a-t-il ouvert ?",["1953","1963","1973"],1,"1963, à Sainte-Geneviève-des-Bois. Le caddie était né."],
+["En quelle année la Game Boy est-elle arrivée en Europe ?",["1985","1990","1995"],1,"1990. Et les piles duraient trois jours, pas trois heures."],
+["En quelle année « Questions pour un champion » a-t-il commencé ?",["1988","1994","1999"],0,"Novembre 1988. Trente-cinq ans plus tard, on répond encore avant le candidat."],
+["En quelle année Fort Boyard est-il arrivé sur nos écrans ?",["1986","1990","1994"],1,"1990. Le fort n'a pas pris une ride."],
+["En quelle année le film « Les Bronzés » est-il sorti ?",["1974","1978","1982"],1,"1978. « La plage, la plage… »"],
+["Quel était le prix d'un timbre-poste en 1990 ?",["1,50 F","2,30 F","4,50 F"],1,"2,30 F, soit environ 0,35 euro. Le prix du rêve par la Poste."],
+["En quelle année le métro de Paris a-t-il ouvert ?",["1900","1920","1935"],0,"Juillet 1900, pour l'Exposition universelle."],
+["Combien de marches faut-il pour monter au deuxième étage de la tour Eiffel ?",["374","674","974"],1,"674 marches. Le premier étage, lui, se mérite en 347."],
+["En quelle année le TGV a-t-il effectué son premier trajet commercial ?",["1976","1981","1988"],1,"Septembre 1981, Paris-Lyon. 260 km/h à l'époque."],
+["En quelle année l'euro est-il arrivé dans nos porte-monnaie ?",["1999","2002","2005"],1,"Janvier 2002. On a continué à compter en francs dans sa tête pendant deux ans."],
+["Combien de pays ont joué la première Coupe du monde de football, en 1930 ?",["13","24","32"],0,"13 pays, et l'Uruguay a gagné chez lui."],
+["En quelle année la canicule a-t-elle marqué l'été en France ?",["1998","2003","2007"],1,"Août 2003. Tout le monde s'en souvient."]
+];
+
+var PHOTOS = [
+["Une poignée de porte ancienne","Elle a plus de cent ans et connaît tous les secrets du quartier."],
+["Le numéro d'une maison, écrit à la main","Peint il y a longtemps, par quelqu'un de patient."],
+["Un arbre plus vieux que l'immeuble","Il a vu passer tous les déménagements."],
+["Une plaque de rue","Son nom ne vous dit peut-être rien, mais elle est là depuis toujours."],
+["Un banc du square","Il connaît les meilleures histoires du quartier."],
+["Une fontaine ou un point d'eau","On y venait avant, on passe devant maintenant."],
+["Une mosaïque ou un carrelage de seuil","Regardez par terre, pas en l'air."],
+["Un lampadaire","Il s'allume tous les soirs à la même heure."],
+["Une statue ou une sculpture","Elle ne bouge jamais, mais elle voit tout."],
+["Une porte cochère","Assez large pour une calèche, juste assez pour un vélo."],
+["Un chat du quartier","Il a plusieurs maisons et aucune adresse."],
+["Une boîte aux lettres ancienne","Elle rouille un peu, mais elle reçoit encore des cartes."]
+];
+
+var MADELEINES = [
+"Quel est le premier feuilleton que vous regardiez en rentrant de l'école ?",
+"Quelle chanson tout le monde chantait dans le car, en colonie ?",
+"Votre goûter d'enfance, en un seul mot ?",
+"Quelle odeur vous ramène trente ans en arrière, instantanément ?",
+"Quel métier rêviez-vous de faire à huit ans ?",
+"Quel surnom vous avait-on donné enfant ?",
+"Quel objet avez-vous gardé de vos parents ou grands-parents ?",
+"Un dimanche de votre enfance, c'était quoi, exactement ?",
+"La bêtise d'école dont vous riez encore aujourd'hui ?",
+"Quel voyage racontez-vous toujours avec les mêmes yeux ?",
+"Quelle émission de télé ne fallait-il absolument pas rater chez vous ?",
+"Quel voisin de votre enfance n'avez-vous jamais oublié ?"
+];
+
+var LOTO = [
+"Dire bonjour à trois voisins différents",
+"Tenir la porte à quelqu'un",
+"Aider à porter un sac ou un colis",
+"Discuter plus de cinq minutes dans la rue",
+"Apprendre le prénom d'un voisin",
+"Ramasser un déchet qui n'était pas le vôtre",
+"Arroser une plante, même la vôtre",
+"Croiser un chat du quartier",
+"Voir un oiseau autre qu'un pigeon",
+"Prêter quelque chose à un voisin",
+"Emprunter quelque chose à un voisin",
+"Partager un gâteau, un fruit ou un café",
+"Sourire à quelqu'un que vous ne connaissez pas",
+"Prendre des nouvelles d'une personne seule",
+"Faire une photo du quartier",
+"Rentrer la poubelle d'un voisin",
+"Dire merci à quelqu'un qui travaille dehors",
+"Prendre l'ascenseur avec quelqu'un et lui parler",
+"Découvrir une rue que vous ne connaissiez pas",
+"Entendre une histoire du quartier d'avant",
+"Aider quelqu'un à monter des marches",
+"Offrir un compliment sincère",
+"Proposer votre aide pour un petit service",
+"Dire bonsoir à un voisin le soir",
+"Faire rire quelqu'un du groupe"
+];
+
+var KEY = "voisins_boite_jeux_v1";
+var S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { S = {}; }
+function sauver(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function melange(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function tirer(section, n){
+  var d = S["deck_"+section];
+  if(!d || !d.order || d.order.length!==n || d.p >= n){
+    var o=[]; for(var i=0;i<n;i++) o.push(i);
+    d = {order:melange(o), p:0};
+  }
+  var idx = d.order[d.p]; d.p++;
+  S["deck_"+section] = d;
+  S["cur_"+section] = idx;
+  S["num_"+section] = (S["num_"+section]||0) + 1;
+  sauver();
+  return idx;
+}
+function courant(section, n){
+  if(S["cur_"+section] === undefined || S["cur_"+section] === null){
+    S["num_"+section] = 0;
+    return tirer(section, n);
+  }
+  return S["cur_"+section];
+}
+var DATA_N = {tribunal:TRIBUNAL.length, chiffre:CHIFFRES.length, photo:PHOTOS.length, madeleine:MADELEINES.length, loto:LOTO.length};
+
+function suivant(section, btn){
+  if(section==="loto"){ S["grille_loto"] = null; }
+  tirer(section, DATA_N[section]);
+  rendre(section);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function toast(msg){
+  var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("on");
+  clearTimeout(window._tt); window._tt=setTimeout(function(){ t.classList.remove("on"); },2200);
+}
+function copier(id, btn){
+  var txt=document.getElementById(id).textContent.trim();
+  var ok=function(){
+    toast("Copié — collez-le dans le groupe");
+    if(btn){ var old=btn.textContent; btn.textContent="Message copié ✓"; setTimeout(function(){btn.textContent=old;},1800); }
+  };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(txt).then(ok, function(){ manuel(txt, ok); });
+  } else { manuel(txt, ok); }
+}
+function manuel(txt, ok){
+  var ta=document.createElement("textarea");
+  ta.value=txt; ta.style.position="fixed"; ta.style.top="-1000px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); ok(); } catch(e){ toast("Sélectionnez le texte et copiez à la main"); }
+  document.body.removeChild(ta);
+}
+function montrerCopier(id, btn){
+  document.getElementById(id).classList.remove("hidden");
+  copier(id, btn);
+}
+
+function rendre(section){
+  if(section==="tribunal") rendreTribunal();
+  if(section==="chiffre") rendreChiffre();
+  if(section==="photo") rendrePhoto();
+  if(section==="madeleine") rendreMadeleine();
+  if(section==="loto") rendreLoto();
+}
+
+function rendreTribunal(){
+  var i = courant("tribunal", TRIBUNAL.length);
+  var n = S["num_tribunal"] || 1;
+  var a = TRIBUNAL[i];
+  document.getElementById("trib-num").textContent = "Affaire n°" + n;
+  document.getElementById("trib-accuse").textContent = a[0];
+  document.getElementById("trib-chef").textContent = "Chef d'accusation : " + a[1];
+  document.getElementById("prev-tribunal").textContent =
+"⚖️ LE TRIBUNAL DES VOISINS — Affaire n°" + n + "\n\n" +
+"Accusé : " + a[0] + ".\n" +
+"Chef d'accusation : " + a[1].toLowerCase() + ".\n\n" +
+"Votre verdict ? Répondez juste :\n" +
+"1️⃣ Coupable\n" +
+"2️⃣ Innocent\n\n" +
+"Une ligne d'explication en plus, si le cœur vous en dit. Résultat dimanche midi. 🕵️";
+  document.getElementById("prev-trib-verdict").textContent =
+"⚖️ VERDICT — Affaire n°" + n + "\n\n" +
+a[0] + ".\n\n" +
+"1️⃣ Coupable : ___\n" +
+"2️⃣ Innocent : ___\n\n" +
+"Le tribunal retient l'explication la plus drôle : « ___ ».\n\n" +
+"Merci à tous, et à lundi pour une nouvelle affaire. 🕵️";
+  document.getElementById("prev-trib-verdict").classList.add("hidden");
+  document.getElementById("trib-meta").textContent = "Affaire " + n + " · " + TRIBUNAL.length + " affaires dans la réserve";
+}
+
+function rendreChiffre(){
+  var i = courant("chiffre", CHIFFRES.length);
+  var c = CHIFFRES[i];
+  document.getElementById("ch-question").textContent = c[0];
+  document.getElementById("ch-options").textContent = "1 · " + c[1][0] + "     2 · " + c[1][1] + "     3 · " + c[1][2];
+  document.getElementById("prev-chiffre").textContent =
+"🔢 LE CHIFFRE MYSTÈRE\n\n" +
+c[0] + "\n\n" +
+"1️⃣ " + c[1][0] + "\n" +
+"2️⃣ " + c[1][1] + "\n" +
+"3️⃣ " + c[1][2] + "\n\n" +
+"Répondez 1, 2 ou 3. Réponse en fin de soirée, et un point au tableau pour les bons. 😉";
+  document.getElementById("prev-chiffre-rep").textContent =
+"✅ RÉPONSE — LE CHIFFRE MYSTÈRE\n\n" +
+c[0] + "\n\n" +
+"La bonne réponse : " + c[1][c[2]] + "\n\n" +
+c[3] + "\n\n" +
+"Bravo à ceux qui ont trouvé. Un point au tableau d'honneur. 🏅";
+  document.getElementById("prev-chiffre-rep").classList.add("hidden");
+  document.getElementById("btn-rep").classList.add("hidden");
+  document.getElementById("ch-meta").textContent = CHIFFRES.length + " questions dans la réserve";
+}
+function revelerChiffre(){
+  document.getElementById("prev-chiffre-rep").classList.remove("hidden");
+  document.getElementById("btn-rep").classList.remove("hidden");
+  document.getElementById("prev-chiffre-rep").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function rendrePhoto(){
+  var i = courant("photo", PHOTOS.length);
+  var p = PHOTOS[i];
+  document.getElementById("ph-idee").textContent = p[0];
+  document.getElementById("ph-indice").textContent = "Indice à donner : " + p[1];
+  document.getElementById("prev-photo").textContent =
+"🔍 OÙ SUIS-JE ?\n\n" +
+"Photo prise à moins de 300 mètres d'ici. Pas de triche, pas de recherche sur internet : répondez avec le lieu exact.\n\n" +
+"Indice : " + p[1] + "\n\n" +
+"Réponse ce soir. 📍";
+  document.getElementById("prev-photo-rep").textContent =
+"📍 RÉPONSE — OÙ SUIS-JE ?\n\n" +
+p[0] + ".\n\n" +
+"Bravo à ceux qui ont reconnu le quartier les yeux fermés. Prochain défi le mois prochain. 🔍";
+  document.getElementById("prev-photo-rep").classList.add("hidden");
+}
+
+function rendreMadeleine(){
+  var i = courant("madeleine", MADELEINES.length);
+  var q = MADELEINES[i];
+  document.getElementById("md-question").textContent = q;
+  document.getElementById("prev-madeleine").textContent =
+"🍪 LA MADELEINE DU VENDREDI\n\n" +
+q + "\n\n" +
+"Une ligne suffit. Et si un souvenir plus long vous revient, lâchez-vous : on lit tout. 💬";
+  document.getElementById("md-meta").textContent = MADELEINES.length + " questions dans la réserve";
+}
+
+function rendreLoto(){
+  if(!S["grille_loto"] || S["grille_loto"].length!==25){
+    S["grille_loto"] = melange(LOTO.slice(0,25));
+    sauver();
+  }
+  var ordre = S["grille_loto"];
+  var html="";
+  for(var k=0;k<25;k++){
+    html += '<div class="lotonum"><b>'+(k+1)+'</b><span>'+ordre[k]+'</span></div>';
+  }
+  document.getElementById("loto-grid").innerHTML = html;
+  var lines="";
+  for(var r=0;r<5;r++){
+    var row=[];
+    for(var c2=0;c2<5;c2++){ row.push(ordre[r*5+c2]); }
+    lines += "• " + row.join(" · ") + "\n";
+  }
+  document.getElementById("prev-loto").textContent =
+"🎟️ LE LOTO DES VOISINS\n\n" +
+"Cochez ce que vous faites ou voyez cette semaine. Le premier à cinq d'affilée — ligne, colonne ou diagonale — écrit « QUINE ! » dans le groupe.\n\n" +
+lines + "\n" +
+"Petite règle : on coche seulement ce qui a vraiment été fait. 😉";
+}
+
+var chips = document.querySelectorAll(".chip");
+for(var c=0;c<chips.length;c++){
+  chips[c].addEventListener("click", function(){
+    var t = this.getAttribute("data-t");
+    var all = document.querySelectorAll(".chip");
+    for(var j=0;j<all.length;j++) all[j].classList.remove("active");
+    this.classList.add("active");
+    var panes = document.querySelectorAll(".pane");
+    for(var j2=0;j2<panes.length;j2++) panes[j2].classList.remove("active");
+    document.getElementById("s-"+t).classList.add("active");
+    S["onglet"] = t; sauver();
+    window.scrollTo({top:0});
+  });
+}
+
+document.getElementById("prev-lancement").textContent =
+"🎲 Nouveau dans le groupe : « Le Tribunal des Voisins »\n\n" +
+"Une affaire par semaine, un vote, zéro embrouille. On juge les petits crimes du quotidien, on rigole, et on apprend à se connaître autrement que par le « bonjour » du matin.\n\n" +
+"⚖️ AFFAIRE N°1\n" +
+"Accusé : le voisin qui tond sa pelouse à 8h le dimanche.\n" +
+"Chef d'accusation : trouble à la paix dominicale.\n\n" +
+"Votre verdict ? Répondez juste :\n" +
+"1️⃣ Coupable\n" +
+"2️⃣ Innocent\n\n" +
+"Et une ligne d'explication si le cœur vous en dit. Résultat dimanche midi. 🕵️";
+
+document.getElementById("prev-verdict").textContent =
+"📊 LE POINT DU DIMANCHE\n\n" +
+"Tribunal, affaire de la semaine :\n" +
+"1️⃣ Coupable : ___\n" +
+"2️⃣ Innocent : ___\n\n" +
+"Le chiffre mystère : la réponse était ___. Bravo à ___, ___ et ___.\n\n" +
+"🏅 TABLEAU D'HONNEUR\n" +
+"1. ___ — ___ points\n" +
+"2. ___ — ___ points\n" +
+"3. ___ — ___ points\n\n" +
+"Lundi, nouvelle affaire. Bonne semaine à tous, et n'oubliez pas : le vrai verdict, c'est qu'on est bien ensemble. 😉";
+
+function chargerScores(){
+  if(!S.scores) S.scores = [];
+  var t=document.getElementById("score-table");
+  var tri = S.scores.slice().sort(function(a,b){return b.p-a.p;});
+  window._tri = tri;
+  var html="";
+  for(var i=0;i<tri.length;i++){
+    html += "<tr><td>"+tri[i].n+"</td><td class='pts'>"+tri[i].p+"</td>"+
+      "<td class='act'>"+
+      "<button class='mini' onclick=\"pts("+i+",1)\">+1</button> "+
+      "<button class='mini' onclick=\"pts("+i+",2)\">+2</button> "+
+      "<button class='mini del' onclick=\"sup("+i+")\">×</button>"+
+      "</td></tr>";
+  }
+  if(!html) html = "<tr><td colspan='3' style='color:#6B7A72'>Personne encore. Ajoutez les prénoms ci-dessous.</td></tr>";
+  t.innerHTML = html;
+}
+function pts(i,d){
+  var nom = window._tri[i].n;
+  for(var k=0;k<S.scores.length;k++){ if(S.scores[k].n===nom){ S.scores[k].p += d; break; } }
+  sauver(); chargerScores();
+}
+function sup(i){
+  var nom = window._tri[i].n;
+  S.scores = S.scores.filter(function(x){return x.n!==nom;});
+  sauver(); chargerScores();
+}
+function ajouterNom(){
+  var v=document.getElementById("new-name").value.trim();
+  if(!v) return;
+  S.scores.push({n:v,p:0}); sauver();
+  document.getElementById("new-name").value="";
+  chargerScores();
+}
+function razScores(){
+  if(confirm("Remettre tous les points à zéro ?")){
+    for(var i=0;i<S.scores.length;i++) S.scores[i].p=0;
+    sauver(); chargerScores();
+  }
+}
+
+rendreTribunal();
+rendreChiffre();
+rendrePhoto();
+rendreMadeleine();
+rendreLoto();
+chargerScores();
+if(S["onglet"]){
+  var b=document.querySelector('.chip[data-t="'+S["onglet"]+'"]');
+  if(b){ b.click(); }
+}
+</script>
+</body>
+</html>
