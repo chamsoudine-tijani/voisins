@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Les Dames des Voisins</title>
+<meta name="theme-color" content="#2F6B4F">
+<style>
+:root{--cream:#FBF6EE;--ink:#26302B;--green:#2F6B4F;--terra:#C8613B;--line:#E6DCCB;--muted:#6B7A72;--dark:#7A5C3E;--light:#F1E6D2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+header{padding:20px 18px 14px;background:linear-gradient(160deg,#2F6B4F,#3B7A5B 60%,#46886A);color:#fff}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.82;font-weight:700}
+h1{margin:6px 0 4px;font-size:26px;letter-spacing:-.02em}
+header p{margin:0;font-size:14.5px;opacity:.92}
+main{padding:14px 14px 40px;max-width:520px;margin:0 auto}
+.status{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 15px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:#F7F3EA;border:1.5px solid #9C8E7A;flex:0 0 auto}
+.dot.black{background:#2B3A33;border-color:#2B3A33}
+.board{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:6px solid #55412C;box-shadow:0 2px 8px rgba(38,48,43,.12);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sq.l{background:var(--light)}
+.sq.d{background:var(--dark)}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--terra)}
+.sq.target::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(200,97,59,.75)}
+.sq.cap::after{background:rgba(200,97,59,.95);width:34%;height:34%}
+.pc{width:78%;height:78%;border-radius:50%;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.pc.w{background:radial-gradient(circle at 35% 30%,#FFFDF7,#E6DCC8);border:1.5px solid #B7A78E}
+.pc.b{background:radial-gradient(circle at 35% 30%,#3D4F46,#1E2A24);border:1.5px solid #16201B}
+.pc.king::after{content:"";position:absolute;inset:26%;border-radius:50%;border:2.5px solid #D9A441;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{font-family:inherit;font-size:15.5px;font-weight:700;padding:13px 12px;border-radius:12px;border:1.5px solid var(--green);background:#fff;color:var(--green);cursor:pointer}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.full{grid-column:1/-1}
+.note{font-size:13.5px;color:var(--muted);margin-top:14px;text-align:center}
+.rules{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px;font-size:14.5px;color:var(--muted)}
+.rules b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#26302B;color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="kick">Groupe WhatsApp · Les Voisins</div>
+  <h1>Les Dames des Voisins</h1>
+  <p>Une partie complète sur ce téléphone, ou un lien à envoyer dans le groupe pour jouer à tour de rôle.</p>
+</header>
+<main>
+  <div class="status" id="status"><span class="dot" id="dot"></span><span id="txt">Aux blancs de jouer</span></div>
+  <div class="board" id="board"></div>
+  <div class="btns">
+    <button class="primary" id="btn-new">Nouvelle partie</button>
+    <button id="btn-ai">Ordinateur : non</button>
+    <button class="full" id="btn-link">Copier le lien de la partie</button>
+    <button class="full" id="btn-msg">Copier le message pour le groupe</button>
+  </div>
+  <p class="note" id="note">Touchez une pièce, puis la case où la poser.</p>
+  <div class="rules">
+    <b>Règles appliquées :</b> les pions avancent d'une case en diagonale et prennent dans les deux sens ; la prise est obligatoire et se poursuit tant qu'elle est possible ; le pion qui atteint la dernière rangée devient dame, et la dame se déplace d'un pas dans toutes les directions.
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+// === ENGINE START ===
+var START = {b: null, turn: 'w', chain: -1, ply: 0};
+function initialBoard(){
+  var b = new Array(64).fill('.');
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 8; c++) {
+      if ((r + c) % 2 !== 1) continue;
+      if (r < 3) b[r * 8 + c] = 'b';
+      else if (r > 4) b[r * 8 + c] = 'w';
+    }
+  }
+  return b;
+}
+function newState(){ return {b: initialBoard(), turn: 'w', chain: -1, ply: 0}; }
+function sideOf(p){ return p === '.' ? null : p.toLowerCase(); }
+function isKing(p){ return p === 'W' || p === 'B'; }
+function isOwn(p, t){ return p !== '.' && p.toLowerCase() === t; }
+function isEnemy(p, t){ return p !== '.' && p.toLowerCase() !== t; }
+
+function capturesFrom(st, i, piece){
+  var t = sideOf(piece), r = i >> 3, c = i & 7, res = [];
+  var dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  for (var k = 0; k < 4; k++) {
+    var dr = dirs[k][0], dc = dirs[k][1];
+    var mr = r + dr, mc = c + dc, lr = r + 2*dr, lc = c + 2*dc;
+    if (lr < 0 || lr > 7 || lc < 0 || lc > 7) continue;
+    var mid = st.b[mr*8+mc], land = st.b[lr*8+lc];
+    if (isEnemy(mid, t) && land === '.') res.push(lr*8+lc);
+  }
+  return res;
+}
+function simpleFrom(st, i, piece){
+  var t = sideOf(piece), r = i >> 3, c = i & 7, res = [];
+  var dirs;
+  if (isKing(piece)) dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  else dirs = (t === 'w') ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]];
+  for (var k = 0; k < 4; k++) {
+    if (!dirs[k]) continue;
+    var dr = dirs[k][0], dc = dirs[k][1];
+    var nr = r + dr, nc = c + dc;
+    if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+    if (st.b[nr*8+nc] === '.') res.push(nr*8+nc);
+  }
+  return res;
+}
+function legalMoves(st){
+  var t = st.turn, out = [], i;
+  var froms = [];
+  if (st.chain >= 0) froms = [st.chain];
+  else { for (i = 0; i < 64; i++) if (isOwn(st.b[i], t)) froms.push(i); }
+  for (var f = 0; f < froms.length; f++) {
+    i = froms[f];
+    var p = st.b[i];
+    var caps = capturesFrom(st, i, p);
+    for (var q = 0; q < caps.length; q++) out.push({from: i, to: caps[q], cap: true});
+  }
+  if (out.length) return out;
+  for (var f2 = 0; f2 < froms.length; f2++) {
+    i = froms[f2];
+    var p2 = st.b[i];
+    var sims = simpleFrom(st, i, p2);
+    for (var s2 = 0; s2 < sims.length; s2++) out.push({from: i, to: sims[s2], cap: false});
+  }
+  return out;
+}
+function applyMove(st, mv){
+  var s = {b: st.b.slice(), turn: st.turn, chain: -1, ply: st.ply + 1};
+  var p = s.b[mv.from];
+  s.b[mv.from] = '.';
+  s.b[mv.to] = p;
+  if (mv.cap) {
+    var r1 = mv.from >> 3, c1 = mv.from & 7, r2 = mv.to >> 3, c2 = mv.to & 7;
+    var mr = (r1 + r2) / 2, mc = (c1 + c2) / 2;
+    s.b[mr*8+mc] = '.';
+    var more = capturesFrom(s, mv.to, p);
+    if (more.length) { s.chain = mv.to; return s; }
+  }
+  var landed = s.b[mv.to];
+  if (landed === 'w' && (mv.to >> 3) === 0) s.b[mv.to] = 'W';
+  if (landed === 'b' && (mv.to >> 3) === 7) s.b[mv.to] = 'B';
+  s.turn = (s.turn === 'w') ? 'b' : 'w';
+  s.chain = -1;
+  return s;
+}
+function pieceCount(st){
+  var w = 0, b = 0;
+  for (var i = 0; i < 64; i++) {
+    if (st.b[i] === 'w' || st.b[i] === 'W') w++;
+    if (st.b[i] === 'b' || st.b[i] === 'B') b++;
+  }
+  return {w: w, b: b};
+}
+function gameOver(st){
+  var pc = pieceCount(st);
+  if (pc.w === 0) return {over: true, winner: 'b', why: 'Toutes les pièces blanches ont été prises.'};
+  if (pc.b === 0) return {over: true, winner: 'w', why: 'Toutes les pièces noires ont été prises.'};
+  if (legalMoves(st).length === 0) {
+    return {over: true, winner: (st.turn === 'w' ? 'b' : 'w'), why: 'Plus aucun coup possible pour ce camp.'};
+  }
+  return {over: false};
+}
+function encode(st){
+  return st.b.join('') + st.turn + (st.chain >= 0 ? st.chain : '-') + '.' + st.ply;
+}
+function decode(str){
+  if (!str || str.length < 66) return newState();
+  var board = str.slice(0, 64).split('');
+  for (var i = 0; i < 64; i++) if ('bBwW.'.indexOf(board[i]) < 0) return newState();
+  var turn = str[64] === 'b' ? 'b' : 'w';
+  var rest = str.slice(65).split('.');
+  var ch = parseInt(rest[0], 10);
+  var ply = parseInt(rest[1], 10);
+  return {b: board, turn: turn, chain: isNaN(ch) ? -1 : ch, ply: isNaN(ply) ? 0 : ply};
+}
+function aiMove(st){
+  var ms = legalMoves(st);
+  if (!ms.length) return null;
+  var caps = ms.filter(function(m){ return m.cap; });
+  var pool = caps.length ? caps : ms;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+// === ENGINE END ===
+
+var state = newState();
+var sel = -1;
+var vsAI = false;
+var boardEl = document.getElementById('board');
+var statusEl = document.getElementById('txt');
+var dotEl = document.getElementById('dot');
+var noteEl = document.getElementById('note');
+
+function toast(m){ var t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(window._t); window._t = setTimeout(function(){ t.classList.remove('on'); }, 2200); }
+
+function sqName(i){ return 'abcdefgh'[i & 7] + (8 - (i >> 3)); }
+
+function render(){
+  boardEl.innerHTML = '';
+  var moves = legalMoves(state);
+  var targets = {};
+  if (sel >= 0) moves.forEach(function(m){ if (m.from === sel) targets[m.to] = m.cap; });
+  for (var i = 0; i < 64; i++) {
+    var r = i >> 3, c = i & 7;
+    var d = document.createElement('div');
+    d.className = 'sq ' + ((r + c) % 2 === 1 ? 'd' : 'l');
+    if (i === sel) d.className += ' sel';
+    if (targets[i] !== undefined) d.className += ' target' + (targets[i] ? ' cap' : '');
+    if (targets[i] === undefined && sel >= 0) {
+      var has = moves.some(function(m){ return m.to === i && m.from === sel; });
+      if (has) d.className += ' target';
+    }
+    var p = state.b[i];
+    if (p !== '.') {
+      var pc = document.createElement('div');
+      pc.className = 'pc ' + (p.toLowerCase() === 'w' ? 'w' : 'b') + (isKing(p) ? ' king' : '');
+      d.appendChild(pc);
+    }
+    (function(idx){
+      d.addEventListener('click', function(){ onSquare(idx); });
+    })(i);
+    boardEl.appendChild(d);
+  }
+  var g = gameOver(state);
+  dotEl.className = 'dot' + (state.turn === 'b' ? ' black' : '');
+  if (g.over) {
+    statusEl.textContent = (g.winner === 'w' ? 'Les blancs gagnent' : 'Les noirs gagnent') + ' — ' + g.why;
+  } else if (state.chain >= 0) {
+    statusEl.textContent = 'Prise obligatoire : continuez avec la même pièce';
+  } else {
+    var capt = moves.length && moves[0].cap;
+    statusEl.textContent = (state.turn === 'w' ? 'Aux blancs de jouer' : 'Aux noirs de jouer') + (capt ? ' — prise obligatoire' : '');
+  }
+  noteEl.textContent = 'Blancs : ' + pieceCount(state).w + ' pièces · Noirs : ' + pieceCount(state).b + ' pièces';
+}
+
+function onSquare(i){
+  var g = gameOver(state);
+  if (g.over) return;
+  if (vsAI && state.turn === 'b') return;
+  var moves = legalMoves(state);
+  var isTarget = moves.some(function(m){ return m.to === i && m.from === sel; });
+  if (sel >= 0 && isTarget) {
+    var mv = moves.filter(function(m){ return m.from === sel && m.to === i; })[0];
+    state = applyMove(state, mv);
+    sel = -1;
+    render();
+    if (vsAI && state.turn === 'b') {
+      setTimeout(function(){
+        var am = aiMove(state);
+        if (am) state = applyMove(state, am);
+        render();
+      }, 420);
+    }
+    return;
+  }
+  if (isOwn(state.b[i], state.turn)) {
+    var canMove = moves.some(function(m){ return m.from === i; });
+    if (state.chain >= 0 && i !== state.chain) { toast('La prise doit continuer avec la même pièce'); return; }
+    if (!canMove) { toast('Cette pièce ne peut pas jouer'); return; }
+    sel = i; render(); return;
+  }
+  sel = -1; render();
+}
+
+function copyText(txt, msg){
+  var ok = function(){ toast(msg || 'Copié'); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(ok, function(){ fallback(txt, ok); });
+  } else fallback(txt, ok);
+}
+function fallback(txt, ok){
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); ok(); } catch(e){ toast('Copiez le lien à la main'); }
+  document.body.removeChild(ta);
+}
+
+document.getElementById('btn-new').addEventListener('click', function(){
+  state = newState(); sel = -1; render();
+});
+document.getElementById('btn-ai').addEventListener('click', function(){
+  vsAI = !vsAI;
+  this.textContent = 'Ordinateur : ' + (vsAI ? 'oui' : 'non');
+  state = newState(); sel = -1; render();
+  if (vsAI && state.turn === 'b') {
+    var am = aiMove(state); if (am) state = applyMove(state, am); render();
+  }
+});
+document.getElementById('btn-link').addEventListener('click', function(){
+  var url = location.origin + location.pathname + '?p=' + encode(state);
+  copyText(url, 'Lien copié — collez-le dans le groupe');
+});
+document.getElementById('btn-msg').addEventListener('click', function(){
+  var url = location.origin + location.pathname + '?p=' + encode(state);
+  var who = state.turn === 'w' ? 'aux blancs' : 'aux noirs';
+  var txt = "♟️ DAMES DES VOISINS\n\n" +
+    "C'est " + who + " de jouer. Ouvre le plateau, joue ton coup, puis renvoie le lien dans le groupe.\n\n" +
+    url;
+  copyText(txt, 'Message copié — collez-le dans le groupe');
+});
+
+(function init(){
+  var m = location.search.match(/[?&]p=([^&]+)/);
+  if (m) { try { state = decode(decodeURIComponent(m[1])); } catch(e){ state = newState(); } }
+  var mm = location.search.match(/[?&]ai=1/);
+  if (mm) vsAI = true;
+  document.getElementById('btn-ai').textContent = 'Ordinateur : ' + (vsAI ? 'oui' : 'non');
+  render();
+})();
+</script>
+</body>
+</html>
